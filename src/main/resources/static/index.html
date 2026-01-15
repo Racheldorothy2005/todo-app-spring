@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Todo App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 500px;
+            margin: 50px auto;
+        }
+        h1 { text-align: center; }
+        input[type="text"] {
+            width: 70%;
+            padding: 8px;
+        }
+        button {
+            padding: 8px 12px;
+            margin-left: 5px;
+        }
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        li {
+            padding: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .completed {
+            text-decoration: line-through;
+            color: gray;
+        }
+    </style>
+</head>
+<body>
+<h1>Todo App</h1>
+<input type="text" id="newTodo" placeholder="Enter task">
+<button onclick="addTodo()">Add</button>
+<ul id="todoList"></ul>
+
+<script>
+    const apiUrl = "/api/todos";
+
+    // Fetch and display all todos
+    async function loadTodos() {
+        const response = await fetch(apiUrl);
+        const todos = await response.json();
+        const ul = document.getElementById("todoList");
+        ul.innerHTML = "";
+
+        todos.forEach(todo => {
+            const li = document.createElement("li");
+
+            // Task title with completed style
+            const span = document.createElement("span");
+            span.textContent = todo.title;
+            if (todo.completed) span.classList.add("completed");
+
+            // Completed checkbox
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = todo.completed;
+            checkbox.onchange = () => toggleCompleted(todo.id, checkbox.checked);
+
+            // Delete button
+            const delBtn = document.createElement("button");
+            delBtn.textContent = "Delete";
+            delBtn.onclick = () => deleteTodo(todo.id);
+
+            li.appendChild(checkbox);
+            li.appendChild(span);
+            li.appendChild(delBtn);
+            ul.appendChild(li);
+        });
+    }
+
+    // Add a new todo
+    async function addTodo() {
+        const input = document.getElementById("newTodo");
+        const title = input.value.trim();
+        if (!title) return alert("Enter a task");
+
+        await fetch(apiUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: title, completed: false })
+        });
+
+        input.value = "";
+        loadTodos();
+    }
+
+    // Delete a todo
+    async function deleteTodo(id) {
+        await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+        loadTodos();
+    }
+
+    // Toggle completed status
+    async function toggleCompleted(id, completed) {
+        await fetch(`${apiUrl}/${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ completed: completed })
+        });
+        loadTodos();
+    }
+
+    loadTodos();
+</script>
+</body>
+</html>
